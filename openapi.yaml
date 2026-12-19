@@ -1,0 +1,329 @@
+openapi: 3.1.0
+info:
+  title: Todo API
+  version: 0.1.0
+  description: |
+    Shared contract between the Backend (4) and Frontend (5) modules.
+
+    DRAFT: not yet agreed with the frontend teacher.
+
+    General conventions:
+
+    - All bodies are JSON (`Content-Type: application/json`).
+    - Dates (`due_date`) are `YYYY-MM-DD`, without a time.
+    - Timestamps (`created_at`) are ISO 8601 in UTC, with `Z`, e.g. `2026-11-04T09:30:00Z`.
+    - Fields without a value are returned as `null`, never omitted.
+      `tags` is always a list (possibly empty).
+    - No authentication: there is one shared list of todos per backend.
+    - Errors follow FastAPI's default format: `{"detail": ...}`.
+servers:
+  - url: http://localhost:8000
+    description: Local backend (fastapi dev)
+
+tags:
+  - name: todos
+  - name: tags
+
+paths:
+  /todos:
+    get:
+      tags: [todos]
+      operationId: list_todos
+      summary: List todos, with optional filters
+      description: |
+        Returns all todos that match **all** given filters.
+        Without filters: all todos.
+      parameters:
+        - name: tag
+          in: query
+          required: false
+          description: |
+            Only todos that have this tag. May be repeated;
+            a todo must then have **all** given tags.
+            Example: `/todos?tag=work&tag=urgent`
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+        - name: completed
+          in: query
+          required: false
+          description: Only completed (`true`) or open (`false`) todos.
+          schema:
+            type: boolean
+        - name: due_before
+          in: query
+          required: false
+          description: |
+            Only todos with a `due_date` strictly before this date.
+            Todos without a `due_date` are excluded.
+            For "overdue": `?completed=false&due_before=<today>`.
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          required: false
+          description: |
+            Sort order. A leading `-` means descending.
+            When sorting on `due_date`, todos without a due date always come last.
+          schema:
+            type: string
+            enum: [created_at, -created_at, due_date, -due_date]
+            default: -created_at
+      responses:
+        "200":
+          description: List of todos (possibly empty).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Todo"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    post:
+      tags: [todos]
+      operationId: create_todo
+      summary: Create a todo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TodoCreate"
+            example:
+              title: Buy groceries
+              description: Milk, bread, cheese
+              due_date: "2026-11-07"
+              tags: [home]
+      responses:
+        "201":
+          description: Todo created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /todos/{todo_id}:
+    parameters:
+      - name: todo_id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [todos]
+      operationId: get_todo
+      summary: Get a single todo
+      responses:
+        "200":
+          description: The todo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    patch:
+      tags: [todos]
+      operationId: update_todo
+      summary: Partially update a todo
+      description: |
+        Only the fields that are sent are changed.
+        Mark as done: `{"completed": true}`.
+        Remove the due date: `{"due_date": null}`.
+        `tags` replaces the whole list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TodoUpdate"
+            example:
+              completed: true
+      responses:
+        "200":
+          description: The updated todo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todo"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [todos]
+      operationId: delete_todo
+      summary: Delete a todo
+      responses:
+        "204":
+          description: Deleted. No body.
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /tags:
+    get:
+      tags: [tags]
+      operationId: list_tags
+      summary: List all tags currently in use
+      description: |
+        Sorted alphabetically, without duplicates. Meant for e.g. building
+        a filter list in the frontend.
+      responses:
+        "200":
+          description: List of tags (possibly empty).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+              example: [home, urgent, work]
+
+components:
+  schemas:
+    Tag:
+      type: string
+      minLength: 1
+      maxLength: 30
+      description: |
+        The backend converts tags to lowercase, strips leading and
+        trailing whitespace, and removes duplicates from the list.
+
+    TodoCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, "null"]
+          maxLength: 2000
+          default: null
+        due_date:
+          type: [string, "null"]
+          format: date
+          default: null
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          default: []
+
+    TodoUpdate:
+      type: object
+      description: All fields optional. `title` and `completed` may not be `null`.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, "null"]
+          maxLength: 2000
+        due_date:
+          type: [string, "null"]
+          format: date
+        completed:
+          type: boolean
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+
+    Todo:
+      type: object
+      required: [id, title, description, due_date, completed, tags, created_at]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        due_date:
+          type: [string, "null"]
+          format: date
+        completed:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      example:
+        id: 1
+        title: Buy groceries
+        description: Milk, bread, cheese
+        due_date: "2026-11-07"
+        completed: false
+        tags: [home]
+        created_at: "2026-11-04T09:30:00Z"
+
+    HTTPError:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+      example:
+        detail: Todo 42 not found
+
+    ValidationError:
+      type: object
+      required: [loc, msg, type]
+      properties:
+        loc:
+          type: array
+          items:
+            anyOf:
+              - type: string
+              - type: integer
+        msg:
+          type: string
+        type:
+          type: string
+
+    HTTPValidationError:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValidationError"
+      example:
+        detail:
+          - loc: [body, title]
+            msg: String should have at least 1 character
+            type: string_too_short
+
+  responses:
+    NotFound:
+      description: No todo exists with this id.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/HTTPError"
+    ValidationError:
+      description: Invalid input (body, query or path parameter).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/HTTPValidationError"

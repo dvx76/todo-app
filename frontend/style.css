@@ -1,0 +1,91 @@
+/* Pico CSS (pico.min.css) does most of the styling; these are the extras. */
+
+main.container {
+  max-width: 720px;
+}
+
+.buttons,
+.filters {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.filters {
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.buttons button,
+.filters select,
+.filters label {
+  width: auto;
+  margin-bottom: 0;
+}
+
+.error {
+  color: var(--pico-del-color);
+  white-space: pre-line; /* One line per validation error. */
+}
+
+#todo-list {
+  padding: 0;
+}
+
+#todo-list li {
+  list-style: none;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+}
+
+#todo-list input[type="checkbox"] {
+  margin-top: 0.3rem;
+}
+
+#todo-list .content {
+  flex: 1;
+}
+
+#todo-list .content p {
+  margin: 0.25rem 0 0;
+  color: var(--pico-muted-color);
+}
+
+#todo-list .content p.error {
+  color: var(--pico-del-color);
+}
+
+#todo-list .content small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--pico-muted-color);
+}
+
+#todo-list li.completed strong {
+  text-decoration: line-through;
+  color: var(--pico-muted-color);
+}
+
+#todo-list .actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#todo-list .actions button {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  margin-bottom: 0;
+}
+
+button.tag {
+  padding: 0 0.5rem;
+  margin: 0.4rem 0.4rem 0 0;
+  font-size: 0.8rem;
+  border: none;
+  border-radius: 1rem;
+  background: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+}

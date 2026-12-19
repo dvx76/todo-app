@@ -1,0 +1,18 @@
+[project]
+name = "todo-api"
+version = "0.1.0"
+description = "Todo API: reference implementation at the end of lesson 8 of module 4 (backend)."
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.115",
+    "psycopg[binary]>=3.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pyyaml>=6.0",
+]
+
+[tool.fastapi]
+entrypoint = "backend.main:app"
